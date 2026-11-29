@@ -67,6 +67,25 @@ Descarga el instalador desde la sección **Releases** del repositorio:
 > **"Windows protegió tu PC"**: aparece porque el ejecutable no está firmado digitalmente.
 > Toca *Más información* y luego *Ejecutar de todas formas*.
 
+### O correrlo desde el código
+
+Necesitas [Git](https://git-scm.com/) y [Node.js](https://nodejs.org/) 20 o más nuevo.
+
+```powershell
+git clone https://github.com/pederseo-dev/sonidin-3000.git
+cd sonidin-3000
+npm install
+npm start
+```
+
+`npm install` descarga Electron (~100 MB) la primera vez. Para generar tu propio instalador:
+
+```powershell
+npm run dist
+```
+
+Los .exe quedan en la carpeta `dist/`.
+
 ### Si el celular no se conecta
 
 - La PC y el celular tienen que estar en **la misma red wifi**.
@@ -82,11 +101,11 @@ Descarga el instalador desde la sección **Releases** del repositorio:
 
 ## Desarrollo
 
-Requisitos: **Node.js 20+** y Windows.
+Requisitos: **Node.js 20+** y Windows. Después de clonar el repo:
 
 ```powershell
 npm install        # instala las dependencias (Electron baja ~100 MB)
-npm start          # abre la app en modo desarrollo (F12 = herramientas de desarrollo)
+npm start          # abre la app (F12 = herramientas de desarrollo)
 npm run dist       # genera el instalador y el portable en dist/
 npm run icon       # regenera el ícono a partir del logo (build/icon.png y build/icon.ico)
 ```
