@@ -1,0 +1,77 @@
+{
+  "name": "sonidin-3000",
+  "productName": "Sonidín 3000",
+  "version": "0.2.1",
+  "description": "Botonera de sonidos para shows, con control remoto por red local",
+  "author": "pederseo-dev",
+  "contributors": [
+    "Claude (Anthropic) via Claude Code"
+  ],
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.sonidin3000.app",
+    "productName": "Sonidín 3000",
+    "executableName": "sonidin-3000",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "app/**",
+      "remote/**",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sonidín 3000",
+      "include": "build/installer.nsh",
+      "artifactName": "Sonidin-3000-Setup-${version}.${ext}",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082"
+    },
+    "portable": {
+      "artifactName": "Sonidin-3000-Portable-${version}.${ext}"
+    }
+  }
+}
