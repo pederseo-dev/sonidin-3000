@@ -41,6 +41,7 @@
     <symbol id="i-min" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-desk" viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M12 7v5M9.5 9.5 12 12l2.5-2.5"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
   </defs>
 </svg>
@@ -53,6 +54,7 @@
   <button class="ib" id="saveShow" data-tip="Guardar show"><svg class="i"><use href="#i-save"/></svg></button>
   <button class="ib" id="pickShow" data-tip="Cargar show"><svg class="i"><use href="#i-open"/></svg></button>
   <span class="spacer"></span>
+  <a class="ib wide" id="getApp" hidden target="_blank" rel="noopener" data-tip="Descargar la app para Windows"><svg class="i"><use href="#i-desk"/></svg><span>App para Windows</span></a>
   <button class="ib led" id="fullBtn" data-tip="Pantalla completa"><svg class="i"><use href="#i-max"/></svg></button>
   <button class="ib led" id="editMode" data-tip="Modo edición"><svg class="i"><use href="#i-pen"/></svg></button>
   <button class="ib" id="clearAll" data-tip="Borrar todo"><svg class="i"><use href="#i-trash"/></svg></button>
@@ -68,7 +70,7 @@
     <div id="nmQr"></div>
     <div id="nmUrl"></div>
     <div id="nmIfs"></div>
-    <div class="nm-foot"><span id="nmCnt"></span><span>Misma red wifi · sin internet</span></div>
+    <div class="nm-foot"><span id="nmCnt"></span><span id="nmFoot">Misma red wifi · sin internet</span></div>
   </div>
 </div>
 
@@ -98,6 +100,7 @@
   <div id="drop">
     <svg class="i"><use href="#i-drop"/></svg>
     <div class="fmts"><span>MP3</span><span>WAV</span><span>M4A</span><span>FLAC</span><span>OGG</span></div>
+    <p class="getapp" id="dropApp" hidden>¿Es para un show? La <a target="_blank" rel="noopener">app para Windows</a> suma el control remoto desde el celular.</p>
   </div>
   <div id="grid"></div>
 </main>

@@ -674,7 +674,23 @@ api.onCommand(m=>{
 });
 
 /* ---------- modal con el QR ---------- */
-if(api.web) $('#net').hidden = true;   // en la versión web no hay control remoto
+// Versión web: no hay control remoto (no hay servidor local). En su lugar se ofrece la app para Windows.
+const RELEASES = 'https://github.com/pederseo-dev/sonidin-3000/releases/latest';
+if(api.web){
+  $('#getApp').href = RELEASES; $('#getApp').hidden = false;
+  const dl = $('#dropApp a'); dl.href = RELEASES; dl.addEventListener('click', e=>e.stopPropagation());   // no abrir el selector de carpeta
+  $('#dropApp').hidden = false;
+  $('#netModal').classList.add('web');
+  $('#net').dataset.tip = 'Control remoto (app para Windows)';
+}
+function showWebRemote(){
+  $('#netModal').hidden = false;
+  $('#nmQr').innerHTML = `<div class="nm-web">${ico('i-phone')}<b>El control remoto está en la app para Windows</b>
+    <span>Se instala en la PC conectada a los parlantes. Con el celular se escanea un QR y los pads se manejan desde cualquier lugar de la sala, sin internet.</span>
+    <a class="nm-dl" href="${RELEASES}" target="_blank" rel="noopener">${ico('i-desk')} Descargar para Windows</a></div>`;
+  $('#nmUrl').hidden = true; $('#nmIfs').innerHTML = ''; $('#nmCnt').textContent = '';
+  $('#nmFoot').textContent = 'Gratis · código abierto';
+}
 let netInfo = null, netSel = 0, clients = 0;
 function drawNet(){
   const u = netInfo && netInfo.urls[netSel];
@@ -687,7 +703,7 @@ function drawNet(){
   });
   $('#nmCnt').textContent = clients === 1 ? '1 conectado' : clients + ' conectados';
 }
-$('#net').onclick = async ()=>{ $('#netModal').hidden = false; netInfo = await api.netInfo(); netSel = Math.min(netSel, Math.max(0, netInfo.urls.length-1)); drawNet(); };
+$('#net').onclick = async ()=>{ if(api.web){ showWebRemote(); return; } $('#netModal').hidden = false; netInfo = await api.netInfo(); netSel = Math.min(netSel, Math.max(0, netInfo.urls.length-1)); drawNet(); };
 $('#nmClose').onclick = ()=>{ $('#netModal').hidden = true; };
 $('#netModal').addEventListener('pointerdown', e=>{ if(e.target.id==='netModal') $('#netModal').hidden = true; });
 api.onClients(n=>{

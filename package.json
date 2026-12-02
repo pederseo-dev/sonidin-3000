@@ -1,7 +1,7 @@
 {
   "name": "sonidin-3000",
   "productName": "Sonidín 3000",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Botonera de sonidos para shows, con control remoto por red local",
   "author": "pederseo-dev",
   "contributors": [
