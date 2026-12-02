@@ -358,3 +358,6 @@
   .pad .kill svg.i{width:16px;height:16px;fill:currentColor}
   .pad.fx.playing .kill{display:grid}
   body.edit .pad .kill{display:none}
+
+  /* "hidden" siempre oculta, aunque el estilo del botón diga display:grid */
+  [hidden]{display:none!important}

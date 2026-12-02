@@ -11,6 +11,11 @@
 </p>
 
 <p align="center">
+  <a href="https://pederseo-dev.github.io/sonidin-3000/"><b>▶ Probar la versión web</b></a> ·
+  <a href="https://github.com/pederseo-dev/sonidin-3000/releases"><b>⬇ Descargar para Windows</b></a>
+</p>
+
+<p align="center">
   <img src="docs/escritorio.png" alt="Sonidín 3000 en la PC" width="760">
 </p>
 
@@ -67,6 +72,19 @@ Descarga el instalador desde la sección **Releases** del repositorio:
 > **"Windows protegió tu PC"**: aparece porque el ejecutable no está firmado digitalmente.
 > Toca *Más información* y luego *Ejecutar de todas formas*.
 
+### O usarlo directo en el navegador
+
+**[pederseo-dev.github.io/sonidin-3000](https://pederseo-dev.github.io/sonidin-3000/)**: la misma app, sin instalar nada. Funciona en Chrome, Edge y otros navegadores modernos, también en tablets.
+
+Comparada con la de escritorio:
+
+| | Escritorio | Web |
+|---|---|---|
+| Pads, pestañas, editor, fades, recorte | ✅ | ✅ |
+| Control remoto por QR | ✅ | ❌ |
+| Al reabrir, los audios se cargan solos | ✅ | ❌ el show vuelve, pero hay que abrir la carpeta otra vez (los pads se enlazan solos por nombre) |
+| Sin internet | ✅ siempre | ✅ una vez que la página cargó |
+
 ### O correrlo desde el código
 
 Necesitas [Git](https://git-scm.com/) y [Node.js](https://nodejs.org/) 20 o más nuevo.
@@ -108,6 +126,7 @@ npm install        # instala las dependencias (Electron baja ~100 MB)
 npm start          # abre la app (F12 = herramientas de desarrollo)
 npm run dist       # genera el instalador y el portable en dist/
 npm run icon       # regenera el ícono a partir del logo (build/icon.png y build/icon.ico)
+npm run web        # regenera index.html (la versión web) si cambiaste app/index.html
 ```
 
 Para probar sin tocar tu show real, usa otra carpeta de datos:
@@ -122,12 +141,12 @@ $env:SONIDIN_DATA = "$env:TEMP\sonidin-prueba"; npm start
 main.js          proceso principal: ventana, diálogos, detección de formatos, guardado del show
 server.js        servidor de la red local: app, audios, página del control remoto, WebSocket y QR
 preload.js       puente seguro entre la ventana y el proceso principal
-app/             interfaz de la PC y motor de audio (Web Audio API)
+index.html       versión web para GitHub Pages (generada desde app/index.html con npm run web)
+app/             interfaz y motor de audio (Web Audio API), compartidos por escritorio y web
+app/web.js       en el navegador reemplaza a Electron: selectores de archivo y guardado local
 remote/          página que abre el celular (no reproduce nada, solo envía órdenes)
 build/           ícono y script del instalador (regla de firewall)
-scripts/         generador del ícono
-original/        la versión original de un solo archivo HTML, como referencia
-```
+scripts/         generador del ícono```
 
 - La PC es la **única fuente de verdad**: reproduce el audio y guarda el estado.
 - El celular recibe ese estado por **WebSocket** unas 10 veces por segundo y envía órdenes del tipo "tocar pad 7" o "cortar todo".

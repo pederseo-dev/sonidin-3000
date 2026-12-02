@@ -6,7 +6,7 @@ const TYPES = {
 };
 const files = new Map();     // nombre de archivo -> {name, token, path} (lo registra el proceso principal)
 const api = window.sonidin;
-const audioURL = f => '/audio/' + f.token;
+const audioURL = f => f.url || '/audio/' + f.token;   // web: blob del navegador · escritorio: servidor local
 const players = new Map();   // id cue -> reproductor activo
 const tails = new Set();     // efectos relanzados: la versión anterior que se está apagando con su fade out
 let cues = [];               // {id,name,file,vol,fadeIn,fadeOut,loop,type,start,end,dur,tab}
@@ -81,6 +81,7 @@ const drop = $('#drop'), main = $('#main');
 ['dragenter','dragover'].forEach(ev=>main.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>main.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
 main.addEventListener('drop', async e=>{
+  if(api.fromDrop){ ingest(await api.fromDrop(e.dataTransfer)); return; }   // versión web
   const paths = [...e.dataTransfer.files].map(f=>api.pathFor(f)).filter(Boolean);
   if(paths.length) ingest(await api.scanPaths(paths));
 });
@@ -673,6 +674,7 @@ api.onCommand(m=>{
 });
 
 /* ---------- modal con el QR ---------- */
+if(api.web) $('#net').hidden = true;   // en la versión web no hay control remoto
 let netInfo = null, netSel = 0, clients = 0;
 function drawNet(){
   const u = netInfo && netInfo.urls[netSel];
