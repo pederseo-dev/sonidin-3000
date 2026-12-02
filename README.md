@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pederseo-dev.github.io/sonidin-3000/"><b>▶ Probar la versión web</b></a> ·
+  <a href="https://sonidin3000.pederseo.com/"><b>▶ Probar la versión web</b></a> ·
   <a href="https://github.com/pederseo-dev/sonidin-3000/releases"><b>⬇ Descargar para Windows</b></a>
 </p>
 
@@ -74,7 +74,7 @@ Descarga el instalador desde la sección **Releases** del repositorio:
 
 ### O usarlo directo en el navegador
 
-**[pederseo-dev.github.io/sonidin-3000](https://pederseo-dev.github.io/sonidin-3000/)**: la misma app, sin instalar nada. Funciona en Chrome, Edge y otros navegadores modernos, también en tablets.
+**[sonidin3000.pederseo.com](https://sonidin3000.pederseo.com/)**: la misma app, sin instalar nada. Funciona en Chrome, Edge y otros navegadores modernos, también en tablets.
 
 Comparada con la de escritorio:
 
