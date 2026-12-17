@@ -286,6 +286,11 @@
   .brk{flex-basis:100%;height:0}
   .grp.trim{flex:1 1 400px}
   #editor > .ib{width:54px;height:54px}
+  #eSwap{--lc:var(--ec)}
+  .lr{display:flex;align-items:center;gap:2px;font:700 12px/1 var(--mono)}
+  .lr svg.i{width:16px;height:16px}
+  .pad .bl .pt{font:700 12px/1 var(--mono)}
+  .pad .bl .pt:empty,.pad .bl .sw:empty{display:none}
 
   /* ===== escritorio: indicador de controles remotos + modal QR ===== */
   #net{width:44px;height:44px;color:var(--ink)}

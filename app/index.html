@@ -25,6 +25,8 @@
     <symbol id="i-fin" viewBox="0 0 24 24"><path d="M3 20 21 5v15z"/></symbol>
     <symbol id="i-fout" viewBox="0 0 24 24"><path d="M3 5l18 15H3z"/></symbol>
     <symbol id="i-loop" viewBox="0 0 24 24"><path d="m17 2 3 3-3 3M20 5H8a4 4 0 0 0-4 4v1M7 22l-3-3 3-3M4 19h12a4 4 0 0 0 4-4v-1"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></symbol>
+    <symbol id="i-pitch" viewBox="0 0 24 24"><path d="M9 18V4l5 3M18 10V3m-2.5 2.5L18 3l2.5 2.5M18 14v7m-2.5-2.5L18 21l2.5-2.5"/><circle cx="6" cy="18" r="3"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
@@ -80,8 +82,10 @@
   <div class="grp" data-tip="Volumen"><svg class="i"><use href="#i-vol"/></svg><div class="hf"><input type="range" id="eVol" min="0" max="1.5" step="0.01"></div><span class="fval" id="eVolTxt"></span></div>
   <div class="grp" data-tip="Fade in"><svg class="i"><use href="#i-fin"/></svg><button class="step" data-k="fadeIn" data-d="-0.5">−</button><span class="fval" id="eIn"></span><button class="step" data-k="fadeIn" data-d="0.5">+</button></div>
   <div class="grp" data-tip="Fade out"><svg class="i"><use href="#i-fout"/></svg><button class="step" data-k="fadeOut" data-d="-0.5">−</button><span class="fval" id="eOut"></span><button class="step" data-k="fadeOut" data-d="0.5">+</button></div>
-  <button class="ib led" id="eLoop" data-tip="Loop"><svg class="i"><use href="#i-loop"/></svg></button>
+  <div class="grp" data-tip="Tono en semitonos (no cambia la velocidad)"><svg class="i"><use href="#i-pitch"/></svg><button class="step" data-pitch="-1" aria-label="Bajar un semitono">−</button><span class="fval" id="ePitch"></span><button class="step" data-pitch="1" aria-label="Subir un semitono">+</button></div>
   <span class="brk"></span>
+  <button class="ib led" id="eSwap" data-tip="Invertir L/R"><span class="lr">L<svg class="i"><use href="#i-swap"/></svg>R</span></button>
+  <button class="ib led" id="eLoop" data-tip="Loop"><svg class="i"><use href="#i-loop"/></svg></button>
   <div class="grp trim">
     <svg class="i" data-tip="Recortar"><use href="#i-scissors"/></svg>
     <button class="ib sm" id="ePrev" data-tip="Escuchar"><svg class="i"><use href="#i-play"/></svg></button>

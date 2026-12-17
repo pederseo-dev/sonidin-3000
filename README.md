@@ -35,6 +35,8 @@ cualquier show. Cada audio es un **pad**: lo tocas y suena. La PC conectada a lo
   - ⚡ **Efecto**: suena encima de todo. Cada toque lo relanza desde el principio y el botón ■ del pad lo corta.
 - **Pestañas** para agrupar los pads por escena: se crean con **+** y en modo edición se renombran, se borran y reciben pads arrastrándolos encima.
 - **Editor por pad**: nombre, tipo, volumen, fade in/out, loop, recorte sobre la forma de onda y quitar los silencios del inicio y del final con un clic.
+- **Cambio de tono**: sube o baja hasta 12 semitonos sin cambiar la velocidad, incluso mientras suena. Útil en karaoke cuando la canción quedó muy alta o muy baja.
+- **Invertir L/R**: cruza los canales izquierdo y derecho de un pad. Útil cuando una secuencia viene con la pista y el click del lado equivocado.
 - **Barra de música** con pausa, volver al inicio, detener con fade, volumen y adelantar o atrasar.
 - **Botón de pánico**: mantenerlo apretado un segundo corta todo. **Esc** baja todo con fade y **Shift+Esc** corta en seco.
 - **Guardado automático**: al reabrir la app vuelve el show con sus audios. También se puede guardar un `show.json` y llevarlo a otra PC junto con los audios.
@@ -143,6 +145,7 @@ server.js        servidor de la red local: app, audios, página del control remo
 preload.js       puente seguro entre la ventana y el proceso principal
 index.html       versión web para GitHub Pages (generada desde app/index.html con npm run web)
 app/             interfaz y motor de audio (Web Audio API), compartidos por escritorio y web
+app/pitch.js     cambio de tono en vivo (AudioWorklet)
 app/web.js       en el navegador reemplaza a Electron: selectores de archivo y guardado local
 remote/          página que abre el celular (no reproduce nada, solo envía órdenes)
 build/           ícono y script del instalador (regla de firewall)
@@ -159,6 +162,7 @@ scripts/         generador del ícono```
 - El ejecutable no está firmado, por eso aparece el aviso de Windows.
 - En el celular no se puede evitar que la pantalla se apague, porque el navegador solo lo permite en páginas https. Conviene subir el tiempo de apagado del teléfono durante el show.
 - El control remoto todavía no permite editar pads.
+- El cambio de tono agrega unos 70 ms de retardo al pad. Con más de 4 semitonos, una pista de click puede perder o duplicar algún golpe.
 
 ## Créditos
 

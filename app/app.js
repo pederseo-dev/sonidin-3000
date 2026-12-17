@@ -6,10 +6,11 @@ const TYPES = {
 };
 const files = new Map();     // nombre de archivo -> {name, token, path} (lo registra el proceso principal)
 const api = window.sonidin;
+const PITCH_URL = new URL('pitch.js', document.currentScript.src).href;   // procesador de cambio de tono
 const audioURL = f => f.url || '/audio/' + f.token;   // web: blob del navegador · escritorio: servidor local
 const players = new Map();   // id cue -> reproductor activo
 const tails = new Set();     // efectos relanzados: la versión anterior que se está apagando con su fade out
-let cues = [];               // {id,name,file,vol,fadeIn,fadeOut,loop,type,start,end,dur,tab}
+let cues = [];               // {id,name,file,vol,fadeIn,fadeOut,loop,type,start,end,dur,tab,pitch,swap}
 let tabs = [{id:1, name:'General'}], curTab = 1, tabUid = 2;
 let sel = 0, editId = null, editMode = false, ctx = null, uid = 1;
 const TOUCH_DELAY = 50;      // ms de espera en pantallas táctiles: si el dedo se desliza, es scroll y no suena
@@ -25,6 +26,36 @@ const tEnd = c => (c.end && isFinite(c.dur)) ? Math.min(c.end, c.dur) : (c.end |
 const isTrimmed = c => tStart(c) > 0 || (c.end && isFinite(c.dur) && c.end < c.dur - 0.01);
 
 function audioCtx(){ if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); return ctx; }
+
+/* ---------- tono e inversión L/R ---------- */
+const MAX_PITCH = 12;        // semitonos hacia cada lado
+const PITCH_TAIL = 100;      // ms: el cambio de tono entrega el audio ~70 ms después; no cortarle el final
+const clampPitch = v => Math.max(-MAX_PITCH, Math.min(MAX_PITCH, Math.round(+v || 0)));
+const pitchTxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+let pitchState = '', pitchLoad = null;   // '' sin cargar · 'ok' · 'fail'
+function loadPitch(){
+  return pitchLoad ||= Promise.resolve().then(()=>audioCtx().audioWorklet.addModule(PITCH_URL))
+    .then(()=>{ pitchState = 'ok'; }, e=>{ pitchState = 'fail'; console.warn('cambio de tono', e); });
+}
+// entrada -> [L/R cruzados] -> [cambio de tono] -> volumen. Se puede rearmar mientras suena.
+function route(c, p){
+  p.in.disconnect(); p.split?.disconnect(); p.merge?.disconnect(); p.shift?.disconnect();
+  let n = p.in;
+  if(c.swap){
+    p.split ||= ctx.createChannelSplitter(2); p.merge ||= ctx.createChannelMerger(2);
+    n.connect(p.split); p.split.connect(p.merge, 0, 1); p.split.connect(p.merge, 1, 0); n = p.merge;
+  }
+  if((c.pitch || p.shift) && pitchState === 'ok'){   // si ya estaba puesto y vuelve a 0, se deja para no dar un salto
+    p.shift ||= new AudioWorkletNode(ctx, 'pitch-shifter', {outputChannelCount:[2]});
+    p.shift.parameters.get('ratio').value = 2 ** (c.pitch/12);
+    n.connect(p.shift); n = p.shift;
+  }
+  n.connect(p.gain);
+}
+function dispose(p){
+  clearTimeout(p.endT); p.kill(); p.in.disconnect(); p.gain.disconnect();
+  if(p.shift){ p.shift.disconnect(); p.shift.port.postMessage('end'); }
+}
 
 /* ---------- carga de archivos ---------- */
 // res = {files:[{name,token,path}], show:{cues}|null} — viene del proceso principal
@@ -43,11 +74,13 @@ function ingest(res, addRest = true){
       .forEach(n => cues.push(newCue(n)));
   }
   cues.forEach(probeDuration);
+  if(cues.some(c=>c.pitch)) loadPitch();         // dejarlo listo antes del primer toque
   render();
 }
 function newCue(file, o={}){
   return {id:uid++, name:o.name ?? file.replace(/\.[^.]+$/,''), file, path:o.path || '', vol:o.vol ?? 1, fadeIn:o.fadeIn ?? 0,
           fadeOut:o.fadeOut ?? 1, loop:!!o.loop, start:+o.start||0, end:+o.end||0, type:TYPES[o.type] ? o.type : 'musica', dur:NaN,
+          pitch:clampPitch(o.pitch), swap:!!o.swap,
           tab: tabs.some(t=>t.id===o.tab) ? o.tab : (o.tab != null ? tabs[0].id : curTab)};
 }
 // pestañas de un show (los shows viejos no tienen: todo va a "General")
@@ -101,25 +134,33 @@ function play(c){
   const f = files.get(c.file); if(!f || c.err){ flash(c); return; }
   // si está recortado, se usa el audio decodificado para cortar con precisión
   if(isTrimmed(c) && !c.buf){ decodeCue(c).then(ok=>ok && play(c)); return; }
+  if(c.pitch && !pitchState){ loadPitch().then(()=>play(c)); return; }
   const ac = audioCtx();
   if(c.type === 'efecto') release(c); else stop(c, true);   // efecto relanzado: el disparo anterior se apaga con su fade out
   if(c.type !== 'efecto') cues.forEach(o=>{ if(o!==c && o.type===c.type) stop(o); });  // crossfade dentro del tipo
   const gain = ac.createGain(); gain.connect(ac.destination);
   gain.gain.setValueAtTime(0, ac.currentTime);
+  // siempre estéreo: un archivo mono sale igual por los dos lados, también con L/R invertidos
+  const input = new GainNode(ac, {channelCount:2, channelCountMode:'explicit'});
   let p;
+  const ended = ()=>{
+    const done = ()=>{ if(players.get(c.id)===p) cleanup(c.id); };
+    if(p.shift) p.endT = setTimeout(done, PITCH_TAIL); else done();
+  };
   if(c.buf){ // audio ya decodificado en memoria
     const s0 = tStart(c), e0 = tEnd(c), len = e0 - s0;
     let src = null, base = 0, pausedAt = 0;
     const kill = ()=>{ if(src){ src.onended = null; try{src.stop()}catch(e){} src.disconnect(); src = null; } };
-    p = {gain, stopping:false, paused:false,
+    p = {gain, in:input, stopping:false, paused:false,
       startAt(off){
+        if(p) clearTimeout(p.endT);
         kill(); off = Math.max(0, Math.min(off, len - 0.02));
-        src = ac.createBufferSource(); src.buffer = c.buf; src.connect(gain);
+        src = ac.createBufferSource(); src.buffer = c.buf; src.connect(input);
         src.loop = c.loop; src.loopStart = s0; src.loopEnd = e0;
         if(c.loop) src.start(0, s0+off); else src.start(0, s0+off, len-off);
         base = ac.currentTime - off;
         if(p) scheduleEnv(c, p);
-        src.onended = ()=>{ if(players.get(c.id)===p) cleanup(c.id); };
+        src.onended = ended;
       },
       kill,
       cur(){ if(p.paused || !src) return pausedAt; const e = ac.currentTime - base; return c.loop ? e % len : Math.min(e, len); },
@@ -131,8 +172,8 @@ function play(c){
     p.startAt(0);
   } else {   // streaming desde el archivo (ideal para audios largos)
     const audio = new Audio(audioURL(f)); audio.loop = c.loop;
-    ac.createMediaElementSource(audio).connect(gain);
-    p = {gain, stopping:false, paused:false,
+    ac.createMediaElementSource(audio).connect(input);
+    p = {gain, in:input, stopping:false, paused:false,
       kill(){ p.dead = true; audio.pause(); audio.removeAttribute('src'); audio.load(); },
       cur(){ return audio.currentTime; },
       dur(){ return audio.duration; },
@@ -141,7 +182,7 @@ function play(c){
       resume(){ audio.play(); p.paused = false; scheduleEnv(c, p); },
       seek(x){ audio.currentTime = Math.max(0, x); scheduleEnv(c, p); }};
     audio.onloadedmetadata = ()=>{ if(players.get(c.id)===p && !p.stopping) scheduleEnv(c, p); };
-    audio.onended = ()=>{ if(players.get(c.id)===p) cleanup(c.id); };
+    audio.onended = ended;
     audio.play().catch(async e=>{
       // si lo cortaron antes de que arrancara (doble toque, cortar todo, efecto relanzado) no es un error:
       // no hay que relanzarlo por el plan B
@@ -150,6 +191,7 @@ function play(c){
       if(await decodeCue(c)) play(c); else alert('No se pudo reproducir '+c.file+': '+c.err);
     });
   }
+  route(c, p);
   players.set(c.id, p);
   scheduleEnv(c, p);
   updatePad(c);
@@ -177,7 +219,7 @@ function stop(c, instant=false){
 }
 function cleanup(id){
   const p = players.get(id); if(!p) return;
-  p.kill(); p.gain.disconnect();
+  dispose(p);
   players.delete(id);
   const c = byId(id); if(c) updatePad(c);
 }
@@ -187,7 +229,7 @@ function release(c){
   const p = players.get(c.id); if(!p) return;
   players.delete(c.id);
   const fo = p.paused ? 0 : +c.fadeOut || 0;
-  const end = ()=>{ if(!tails.has(p)) return; tails.delete(p); p.kill(); p.gain.disconnect(); };
+  const end = ()=>{ if(!tails.has(p)) return; tails.delete(p); dispose(p); };
   tails.add(p);
   if(fo <= 0){ end(); return; }
   p.stopping = true;
@@ -197,7 +239,7 @@ function release(c){
 }
 function stopAll(instant=false){
   cues.forEach(c=>stop(c,instant));
-  if(instant) [...tails].forEach(p=>{ tails.delete(p); p.kill(); p.gain.disconnect(); });
+  if(instant) [...tails].forEach(p=>{ tails.delete(p); dispose(p); });
 }
 function toggle(c){ const p = players.get(c.id);
   if(c.type === 'efecto'){ play(c); return; }                              // efecto: cada toque lo relanza (se corta con su botón ■)
@@ -234,7 +276,7 @@ function render(){
     el.innerHTML = `<div class="fill"></div><span class="n">${String(i+1).padStart(2,'0')}</span><span class="led"></span>
       <span class="pen">${ico('i-pen')}</span><span class="kill" title="Cortar">${ico('i-stop')}</span>
       <div class="name"></div><div class="time"></div>
-      <div class="bl"><span class="tg"></span><span class="eq"><i></i><i></i><i></i></span><span class="lp"></span><span class="sc"></span><span class="tgi"></span></div>`;
+      <div class="bl"><span class="tg"></span><span class="eq"><i></i><i></i><i></i></span><span class="lp"></span><span class="sc"></span><span class="sw"></span><span class="pt"></span><span class="tgi"></span></div>`;
     el.addEventListener('pointerdown', e=>{
       if(e.button>0) return;
       if(editMode){ startDrag(e, el, c); return; }     // modo edición: tocar = config, arrastrar = mover
@@ -265,6 +307,8 @@ function updatePad(c){
   el.querySelector('.name').textContent = c.name;
   el.querySelector('.lp').innerHTML = c.loop ? ico('i-loop') : '';
   el.querySelector('.sc').innerHTML = isTrimmed(c) ? ico('i-scissors') : '';
+  el.querySelector('.sw').innerHTML = c.swap ? ico('i-swap') : '';
+  el.querySelector('.pt').textContent = c.pitch ? pitchTxt(c.pitch) : '';
   const tm = el.querySelector('.time');
   tm.title = c.err || '';
   if(!files.has(c.file)) tm.textContent = '⚠';
@@ -412,11 +456,13 @@ function fillEditor(){
   $('#eName').value = c.name; $('#eFile').textContent = c.file; $('#eFile').title = c.file;
   $('#eVol').value = c.vol; volUI(c);
   $('#eLoop').classList.toggle('on', c.loop);
+  $('#eSwap').classList.toggle('on', c.swap);
+  $('#ePitch').textContent = pitchTxt(c.pitch);
   $('#ePrev').innerHTML = ico(players.has(c.id) ? 'i-stop' : 'i-play');
   tyWrap.querySelectorAll('.ty').forEach(b=>b.classList.toggle('on', b.dataset.t===c.type));
   trimUI(c); hfFill();
 }
-document.querySelectorAll('.step').forEach(b=>b.onclick = ()=>{
+document.querySelectorAll('.step[data-k]').forEach(b=>b.onclick = ()=>{
   const c = byId(editId); if(!c) return;
   c[b.dataset.k] = Math.max(0, Math.min(30, Math.round(((+c[b.dataset.k]||0) + +b.dataset.d)*10)/10));
   trimUI(c); scheduleEnv(c, players.get(c.id));
@@ -426,6 +472,14 @@ $('#eName').oninput = e=>{ const c=byId(editId); c.name=e.target.value; updatePa
 $('#eVol').oninput = e=>{ const c=byId(editId); c.vol=+e.target.value; volUI(c);
   scheduleEnv(c, players.get(c.id)); };
 $('#eLoop').onclick = ()=>{ const c=byId(editId); c.loop=!c.loop; const p=players.get(c.id); if(p) p.setLoop(c.loop); updatePad(c); fillEditor(); };
+$('#eSwap').onclick = ()=>{ const c=byId(editId); if(!c) return; c.swap=!c.swap; const p=players.get(c.id); if(p) route(c,p); updatePad(c); fillEditor(); };
+document.querySelectorAll('.step[data-pitch]').forEach(b=>b.onclick = async ()=>{
+  const c = byId(editId); if(!c) return;
+  c.pitch = clampPitch(c.pitch + +b.dataset.pitch); updatePad(c); fillEditor();
+  await loadPitch();
+  if(pitchState === 'fail'){ c.pitch = 0; updatePad(c); fillEditor(); alert('No se pudo activar el cambio de tono en este equipo.'); return; }
+  const p = players.get(c.id); if(p) route(c, p);
+});
 $('#ePrev').onclick = ()=>{ const c=byId(editId); if(!c) return; const p = players.get(c.id); (p && !p.stopping) ? stop(c) : play(c); };
 $('#eClose').onclick = ()=>openEditor(null);
 $('#eDel').onclick = ()=>{
@@ -624,8 +678,8 @@ keepAwake();
 /* ---------- guardado automático (en disco, con las rutas reales de los audios) ---------- */
 let lastSaved = '';
 function showData(indent){
-  return JSON.stringify({version:5, curTab, tabs, cues:cues.map(({name,file,vol,fadeIn,fadeOut,loop,type,start,end,path,tab})=>
-    ({name,file,path:(files.get(file)||{}).path || path || '',vol,fadeIn,fadeOut,loop,type,start,end,tab}))}, null, indent);
+  return JSON.stringify({version:5, curTab, tabs, cues:cues.map(({name,file,vol,fadeIn,fadeOut,loop,type,start,end,path,tab,pitch,swap})=>
+    ({name,file,path:(files.get(file)||{}).path || path || '',vol,fadeIn,fadeOut,loop,type,start,end,tab,pitch,swap}))}, null, indent);
 }
 setInterval(()=>{ const d = showData(); if(d !== lastSaved){ api.saveState(d); lastSaved = d; } }, 1500);
 addEventListener('pagehide', ()=>api.saveState(showData()));
